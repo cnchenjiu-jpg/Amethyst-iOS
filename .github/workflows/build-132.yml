@@ -1,0 +1,41 @@
+name: Build Amethyst iOS 132
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Build 132
+        uses: actions/checkout@v4
+        with:
+          repository: AngelAuraMC/Amethyst-iOS
+          ref: 9212a1894865e7ac0466029e25ddb0d895544c76
+          submodules: recursive
+          persist-credentials: false
+      - name: Set up Java 8 for compilation
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '8'
+      - name: Install dependencies
+        run: |
+          brew install make ldid
+          cmake --version
+          java -version
+          xcodebuild -version
+      - name: Build IPA
+        run: |
+          gmake -j2 dsym package PLATFORM=2 BOOTJDK="$JAVA_HOME/bin"
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amethyst-iOS-Build-132
+          path: artifacts/*.ipa
+          if-no-files-found: error
+          retention-days: 90
