@@ -25,7 +25,12 @@ jobs:
           java-version: '8'
       - name: Install dependencies
         run: |
+          if brew list --versions openssl@1.1 >/dev/null; then
+            brew unlink openssl@1.1
+          fi
           brew install make ldid
+          command -v gmake
+          command -v ldid
           cmake --version
           java -version
           xcodebuild -version
