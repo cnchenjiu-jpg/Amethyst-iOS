@@ -25,12 +25,24 @@ jobs:
           java-version: '8'
       - name: Install dependencies
         run: |
-          if brew list --versions openssl@1.1 >/dev/null; then
-            brew unlink openssl@1.1
+          # Remove only the stale OpenSSL 1.1 link on this disposable runner.
+          if [ -L /usr/local/bin/openssl ]; then
+            case "$(readlink /usr/local/bin/openssl)" in
+              */openssl@1.1/bin/openssl) unlink /usr/local/bin/openssl ;;
+            esac
           fi
-          brew install make ldid
-          command -v gmake
+          if ! brew install make ldid; then
+            echo "Homebrew reported an error; verifying that the required tools were actually installed."
+          fi
+          brew list --versions make ldid
+          MAKE_BIN="$(brew --prefix make)/bin"
+          LDID_BIN="$(brew --prefix ldid)/bin"
+          export PATH="$MAKE_BIN:$LDID_BIN:$PATH"
+          printf '%s\n' "$MAKE_BIN" "$LDID_BIN" >> "$GITHUB_PATH"
+          gmake --version
           command -v ldid
+          printf 'int main(void) { return 0; }\n' | xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -x c - -o "$RUNNER_TEMP/ldid-smoke-test"
+          ldid -S "$RUNNER_TEMP/ldid-smoke-test"
           cmake --version
           java -version
           xcodebuild -version
